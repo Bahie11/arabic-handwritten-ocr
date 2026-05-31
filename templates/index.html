@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InsurTech OCR — Medical Report Extraction</title>
+    <meta name="description" content="Upload medical report images and extract patient data using AI-powered Arabic OCR">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2035;
+            --bg-card-hover: #1f2847;
+            --bg-glass: rgba(26, 32, 53, 0.7);
+            --border-subtle: rgba(99, 102, 241, 0.15);
+            --border-active: rgba(99, 102, 241, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+            --success: #22c55e;
+            --success-bg: rgba(34, 197, 94, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow-lg: 0 20px 60px rgba(0,0,0,0.4);
+            --shadow-glow: 0 0 40px rgba(99, 102, 241, 0.15);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-pattern {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(99, 102, 241, 0.03) 0%, transparent 70%);
+            animation: bgShift 20s ease-in-out infinite alternate;
+        }
+        @keyframes bgShift {
+            0%   { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 24px 60px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent-gradient);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 6px 16px;
+            border-radius: 20px;
+            margin-bottom: 18px;
+        }
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #f1f5f9 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Main layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(20px);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title svg {
+            width: 16px;
+            height: 16px;
+            opacity: 0.6;
+        }
+
+        /* Upload area */
+        .upload-zone {
+            border: 2px dashed var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 50px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-zone:hover,
+        .upload-zone.drag-over {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+        .upload-zone.drag-over {
+            transform: scale(1.01);
+        }
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .upload-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 16px;
+            background: var(--accent-gradient);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3);
+        }
+        .upload-icon svg {
+            width: 26px;
+            height: 26px;
+            color: white;
+        }
+        .upload-text {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+        .upload-sub {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        /* Image preview */
+        .preview-wrap {
+            margin-top: 20px;
+            display: none;
+            position: relative;
+        }
+        .preview-wrap.active { display: block; }
+        .preview-img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: contain;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+            background: #0d1117;
+        }
+        .preview-filename {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Extract button */
+        .btn-extract {
+            margin-top: 20px;
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--accent-gradient);
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.15s, box-shadow 0.3s, opacity 0.3s;
+            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-extract:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 32px rgba(99, 102, 241, 0.5);
+        }
+        .btn-extract:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .btn-extract:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-extract .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            display: none;
+        }
+        .btn-extract.loading .spinner { display: block; }
+        .btn-extract.loading .btn-text { display: none; }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results panel */
+        .results-panel {
+            display: none;
+        }
+        .results-panel.active { display: block; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .results-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+        .results-status.success {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+        .results-status.error {
+            background: var(--error-bg);
+            color: var(--error);
+        }
+        .results-status .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .results-time {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Field cards */
+        .field-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 18px 20px;
+            margin-bottom: 12px;
+            transition: border-color 0.3s, transform 0.2s;
+            animation: slideUp 0.4s ease-out both;
+        }
+        .field-card:hover {
+            border-color: var(--border-active);
+            transform: translateX(4px);
+        }
+        .field-card:nth-child(1) { animation-delay: 0.05s; }
+        .field-card:nth-child(2) { animation-delay: 0.12s; }
+        .field-card:nth-child(3) { animation-delay: 0.19s; }
+        .field-card:nth-child(4) { animation-delay: 0.26s; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .field-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .field-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .field-label .field-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .field-label .field-icon svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+        }
+
+        .field-conf {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+        .field-conf.high {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+        .field-conf.medium {
+            background: var(--warning-bg);
+            color: var(--warning);
+        }
+        .field-conf.low {
+            background: var(--error-bg);
+            color: var(--error);
+        }
+
+        .field-value {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-break: break-word;
+            line-height: 1.5;
+            direction: auto; /* handles Arabic RTL automatically */
+            font-family: 'Noto Naskh Arabic', 'Inter', sans-serif;
+        }
+        .field-value.empty {
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 0.9rem;
+        }
+
+        /* Overall confidence bar */
+        .overall-conf {
+            margin-top: 20px;
+            padding: 16px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+        }
+        .overall-conf-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+        .conf-bar-track {
+            height: 8px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .conf-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: var(--accent-gradient);
+            transition: width 1s ease-out;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .conf-bar-value {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        /* Error message */
+        .error-box {
+            background: var(--error-bg);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: var(--radius-sm);
+            padding: 16px 20px;
+            color: var(--error);
+            font-size: 0.9rem;
+            display: none;
+        }
+        .error-box.active { display: block; }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            color: var(--text-muted);
+            opacity: 0.3;
+            margin-bottom: 16px;
+        }
+        .empty-state p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* JSON toggle */
+        .json-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        .json-toggle:hover { color: var(--accent-primary); }
+        .json-raw {
+            display: none;
+            margin-top: 12px;
+        }
+        .json-raw.active { display: block; }
+        .json-raw pre {
+            background: #0d1117;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            font-size: 0.8rem;
+            color: #a5d6ff;
+            overflow-x: auto;
+            max-height: 300px;
+            line-height: 1.5;
+        }
+
+        /* Quality badge */
+        .quality-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+        .quality-badge.complete  { background: var(--success-bg); color: var(--success); }
+        .quality-badge.partial   { background: var(--warning-bg); color: var(--warning); }
+        .quality-badge.failed    { background: var(--error-bg);   color: var(--error); }
+
+        /* Debug mode toggle */
+        .debug-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            user-select: none;
+        }
+        .debug-toggle:hover { color: var(--accent-primary); }
+        .debug-toggle input[type=checkbox] { accent-color: var(--accent-primary); cursor: pointer; }
+
+        /* Debug panel */
+        .debug-panel {
+            display: none;
+            margin-top: 16px;
+            background: #0d1117;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+        }
+        .debug-panel.active { display: block; }
+        .debug-panel h4 {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--warning);
+            margin-bottom: 10px;
+        }
+        .debug-line {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            font-family: monospace;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .debug-line .dl-y { color: #818cf8; min-width: 48px; display: inline-block; }
+        .debug-line .dl-c { color: var(--success); min-width: 44px; display: inline-block; }
+        .debug-line .dl-t { color: #f1f5f9; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 48px;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                InsurTech AI
+            </div>
+            <h1>Medical Report Extraction</h1>
+            <p>Upload a medical claim form image and get structured data extracted automatically using AI-powered Arabic OCR.</p>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Left: Upload -->
+            <div class="card" id="uploadCard">
+                <div class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                    </svg>
+                    Upload Report
+                </div>
+
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.tiff,.webp" multiple>
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text">Drop image(s) here or click to browse</div>
+                    <div class="upload-sub">PNG, JPG, BMP, TIFF up to 20MB — select multiple for batch + fraud analysis</div>
+                </div>
+
+                <div class="preview-wrap" id="previewWrap">
+                    <img class="preview-img" id="previewImg" alt="Report preview">
+                    <div class="preview-filename" id="previewFilename"></div>
+                </div>
+
+                <button class="btn-extract" id="extractBtn" disabled>
+                    <span class="spinner"></span>
+                    <span class="btn-text">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
+                            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        Extract Data
+                    </span>
+                </button>
+
+                <label class="debug-toggle">
+                    <input type="checkbox" id="debugMode">
+                    Show debug output (raw OCR lines)
+                </label>
+            </div>
+
+            <!-- Right: Results -->
+            <div>
+                <div class="card">
+                    <div class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                            <polyline points="14,2 14,8 20,8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                        </svg>
+                        Extracted Data
+                    </div>
+
+                    <!-- Empty state -->
+                    <div class="empty-state" id="emptyState">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                            <polyline points="14,2 14,8 20,8"/>
+                        </svg>
+                        <p>Upload a report image to see extracted fields here.</p>
+                    </div>
+
+                    <!-- Error -->
+                    <div class="error-box" id="errorBox"></div>
+
+                    <!-- Results -->
+                    <div class="results-panel" id="resultsPanel">
+                        <div class="results-header">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <div class="results-status success" id="resultsStatus">
+                                    <span class="dot"></span>
+                                    Extraction Complete
+                                </div>
+                                <span class="quality-badge" id="qualityBadge"></span>
+                            </div>
+                            <div class="results-time" id="resultsTime"></div>
+                        </div>
+                        <div id="fieldsContainer"></div>
+                        <div class="overall-conf" id="overallConf">
+                            <div class="overall-conf-label">Overall OCR Confidence</div>
+                            <div class="conf-bar-track">
+                                <div class="conf-bar-fill" id="confBarFill" style="width: 0%"></div>
+                            </div>
+                            <div class="conf-bar-value" id="confBarValue">0%</div>
+                        </div>
+
+                        <div class="json-toggle" id="jsonToggle" onclick="toggleJson()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                            Show raw JSON
+                        </div>
+                        <div class="json-raw" id="jsonRaw">
+                            <pre id="jsonContent"></pre>
+                        </div>
+
+                        <!-- Debug panel -->
+                        <div class="debug-panel" id="debugPanel">
+                            <h4>🔍 Raw OCR Lines (top→bottom)</h4>
+                            <div id="debugLines"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            InsurTech OCR &middot; stable_pipeline_v1 &middot; EasyOCR full-page &middot; Built with Flask
+        </footer>
+    </div>
+
+    <script>
+        const fileInput     = document.getElementById('fileInput');
+        const uploadZone    = document.getElementById('uploadZone');
+        const previewWrap   = document.getElementById('previewWrap');
+        const previewImg    = document.getElementById('previewImg');
+        const previewFn     = document.getElementById('previewFilename');
+        const extractBtn    = document.getElementById('extractBtn');
+        const emptyState    = document.getElementById('emptyState');
+        const errorBox      = document.getElementById('errorBox');
+        const resultsPanel  = document.getElementById('resultsPanel');
+        const fieldsCont    = document.getElementById('fieldsContainer');
+        const confBarFill   = document.getElementById('confBarFill');
+        const confBarValue  = document.getElementById('confBarValue');
+        const resultsTime   = document.getElementById('resultsTime');
+        const jsonContent   = document.getElementById('jsonContent');
+
+        let selectedFiles = [];
+
+        // Icons for each field
+        const fieldIcons = {
+            user:          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+            calendar:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+            'id-card':     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+            stamp:         `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M12 2v6m0 0a3 3 0 100 6 3 3 0 000-6zM4 20h16a1 1 0 001-1v-2a4 4 0 00-4-4h-2m-6 0H7a4 4 0 00-4 4v2a1 1 0 001 1z"/></svg>`,
+            stethoscope:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M4.8 2.3A.3.3 0 105 2H4a2 2 0 00-2 2v5a6 6 0 006 6 6 6 0 006-6V4a2 2 0 00-2-2h-1a.2.2 0 10.3.3"/><path d="M8 15v1a6 6 0 006 6 6 6 0 006-6v-4"/><circle cx="20" cy="10" r="2"/></svg>`,
+            pill:          `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><path d="M10.5 20.5L3.5 13.5a5 5 0 017-7l7 7a5 5 0 01-7 7z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>`,
+        };
+
+        // Drag & drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-over');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('drag-over');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect(Array.from(e.dataTransfer.files));
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFileSelect(Array.from(e.target.files));
+        });
+
+        function handleFileSelect(files) {
+            selectedFiles = files;
+            // Preview first file
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                previewImg.src = ev.target.result;
+                previewWrap.classList.add('active');
+                const names = files.map(f => f.name).join(', ');
+                const totalKB = files.reduce((acc, f) => acc + f.size, 0) / 1024;
+                previewFn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/>
+                        <polyline points="13,2 13,9 20,9"/>
+                    </svg>
+                    ${files.length > 1 ? files.length + ' files — ' : ''}${names} (${totalKB.toFixed(0)}KB)
+                `;
+            };
+            reader.readAsDataURL(files[0]);
+            extractBtn.disabled = false;
+
+            // Reset results
+            resultsPanel.classList.remove('active');
+            errorBox.classList.remove('active');
+            emptyState.style.display = 'block';
+        }
+
+        // Extract
+        extractBtn.addEventListener('click', async () => {
+            if (!selectedFiles.length) return;
+
+            extractBtn.disabled = true;
+            extractBtn.classList.add('loading');
+            emptyState.style.display = 'none';
+            errorBox.classList.remove('active');
+            resultsPanel.classList.remove('active');
+
+            const startTime = performance.now();
+            const debugMode = document.getElementById('debugMode').checked;
+
+            if (selectedFiles.length === 1) {
+                // Single file — use original endpoint
+                const formData = new FormData();
+                formData.append('image', selectedFiles[0]);
+                const url = debugMode ? '/api/extract?debug=true' : '/api/extract';
+
+                try {
+                    const resp = await fetch(url, { method: 'POST', body: formData });
+                    const data = await resp.json();
+                    const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+
+                    if (data.success) {
+                        renderResults(data, elapsed, debugMode);
+                    } else {
+                        showError(data.error || 'Unknown error');
+                    }
+                } catch (err) {
+                    showError('Network error: ' + err.message);
+                }
+            } else {
+                // Multiple files — use batch endpoint
+                const formData = new FormData();
+                selectedFiles.forEach(f => formData.append('images', f));
+                const url = debugMode ? '/api/batch_extract?debug=true' : '/api/batch_extract';
+
+                try {
+                    const resp = await fetch(url, { method: 'POST', body: formData });
+                    const data = await resp.json();
+                    const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
+
+                    if (data.success) {
+                        renderBatchResults(data, elapsed, debugMode);
+                    } else {
+                        showError(data.error || 'Unknown error');
+                    }
+                } catch (err) {
+                    showError('Network error: ' + err.message);
+                }
+            }
+
+            extractBtn.disabled = false;
+            extractBtn.classList.remove('loading');
+        });
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.add('active');
+        }
+
+        function getConfClass(conf) {
+            if (conf >= 60) return 'high';
+            if (conf >= 30) return 'medium';
+            return 'low';
+        }
+
+        function renderFraudFlags(container, data) {
+            const flags = data.fraud_flags || (data.fraud_analysis && data.fraud_analysis.flags) || [];
+            if (!flags.length) return;
+
+            const fraudDiv = document.createElement('div');
+            fraudDiv.style.cssText = 'margin-top:16px;';
+
+            const sevColors = {
+                CRITICAL: 'var(--error)',
+                HIGH: '#f59e0b',
+                MEDIUM: '#eab308',
+                LOW: 'var(--text-muted)'
+            };
+            const sevBg = {
+                CRITICAL: 'var(--error-bg)',
+                HIGH: 'rgba(245,158,11,0.1)',
+                MEDIUM: 'rgba(234,179,8,0.1)',
+                LOW: 'rgba(255,255,255,0.04)'
+            };
+
+            flags.forEach(f => {
+                const el = document.createElement('div');
+                el.style.cssText = `
+                    background: ${sevBg[f.severity] || sevBg.LOW};
+                    border: 1px solid ${sevColors[f.severity] || sevColors.LOW}33;
+                    border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;
+                    font-size: 0.85rem; line-height: 1.5;
+                `;
+                el.innerHTML = `
+                    <span style="display:inline-block;padding:2px 8px;font-size:0.7rem;font-weight:700;
+                        letter-spacing:0.5px;border-radius:6px;margin-right:8px;
+                        background:${sevColors[f.severity] || sevColors.LOW};color:#fff;">
+                        ${f.severity}
+                    </span>
+                    <strong style="color:${sevColors[f.severity] || sevColors.LOW}">${escapeHtml(f.rule)}</strong>
+                    <div style="color:var(--text-secondary);margin-top:4px;font-size:0.82rem;">
+                        ${escapeHtml(f.detail)}
+                    </div>
+                `;
+                fraudDiv.appendChild(el);
+            });
+
+            container.appendChild(fraudDiv);
+        }
+
+        function renderResults(data, elapsed, debugMode) {
+            resultsTime.textContent = `Processed in ${elapsed}s`;
+            fieldsCont.innerHTML = '';
+
+            // Quality badge
+            const qb = document.getElementById('qualityBadge');
+            const q = data.quality || 'unknown';
+            qb.className = `quality-badge ${q}`;
+            qb.textContent = q.charAt(0).toUpperCase() + q.slice(1);
+
+            data.fields.forEach(f => {
+                const icon = fieldIcons[f.icon] || fieldIcons.user;
+                const confClass = getConfClass(f.confidence);
+                const valueClass = f.has_value ? '' : 'empty';
+
+                const card = document.createElement('div');
+                card.className = 'field-card';
+                card.innerHTML = `
+                    <div class="field-top">
+                        <div class="field-label">
+                            <div class="field-icon">${icon}</div>
+                            ${f.label}
+                        </div>
+                        <div class="field-conf ${confClass}">${f.confidence}%</div>
+                    </div>
+                    <div class="field-value ${valueClass}">${escapeHtml(f.text)}</div>
+                `;
+                fieldsCont.appendChild(card);
+            });
+
+            // Fraud flags
+            renderFraudFlags(fieldsCont, data);
+
+            // Overall confidence
+            const oc = data.ocr_confidence;
+            confBarFill.style.width = oc + '%';
+            confBarValue.textContent = oc + '%';
+
+            // JSON
+            jsonContent.textContent = JSON.stringify(data.raw_record, null, 2);
+
+            // Debug panel
+            const debugPanel = document.getElementById('debugPanel');
+            const debugLines = document.getElementById('debugLines');
+            if (debugMode && data.debug && data.debug.raw_ocr_lines) {
+                debugLines.innerHTML = '';
+                data.debug.raw_ocr_lines.slice(0, 60).forEach(line => {
+                    const div = document.createElement('div');
+                    div.className = 'debug-line';
+                    div.innerHTML = `<span class="dl-y">y=${line.y_frac}</span><span class="dl-c">c=${line.conf}</span><span class="dl-t">${escapeHtml(line.text)}</span>`;
+                    debugLines.appendChild(div);
+                });
+                debugPanel.classList.add('active');
+            } else {
+                debugPanel.classList.remove('active');
+            }
+
+            resultsPanel.classList.add('active');
+        }
+
+        function renderBatchResults(data, elapsed, debugMode) {
+            resultsTime.textContent = `Batch: ${data.count} files processed in ${elapsed}s`;
+            fieldsCont.innerHTML = '';
+
+            // Quality badge — show batch summary
+            const qb = document.getElementById('qualityBadge');
+            qb.className = 'quality-badge complete';
+            qb.textContent = `Batch (${data.count})`;
+
+            data.results.forEach((result, idx) => {
+                // File header
+                const header = document.createElement('div');
+                header.style.cssText = `
+                    font-size: 0.9rem; font-weight: 700; color: var(--accent-primary);
+                    margin-top: ${idx > 0 ? '24px' : '0'}; margin-bottom: 12px;
+                    padding: 10px 14px; background: rgba(99,102,241,0.08);
+                    border-radius: 8px; border-left: 3px solid var(--accent-primary);
+                `;
+                header.textContent = `📄 ${result.filename} — ${result.quality}`;
+                fieldsCont.appendChild(header);
+
+                result.fields.forEach(f => {
+                    const icon = fieldIcons[f.icon] || fieldIcons.user;
+                    const confClass = getConfClass(f.confidence);
+                    const valueClass = f.has_value ? '' : 'empty';
+
+                    const card = document.createElement('div');
+                    card.className = 'field-card';
+                    card.innerHTML = `
+                        <div class="field-top">
+                            <div class="field-label">
+                                <div class="field-icon">${icon}</div>
+                                ${f.label}
+                            </div>
+                            <div class="field-conf ${confClass}">${f.confidence}%</div>
+                        </div>
+                        <div class="field-value ${valueClass}">${escapeHtml(f.text)}</div>
+                    `;
+                    fieldsCont.appendChild(card);
+                });
+
+                // Fraud flags for this result
+                renderFraudFlags(fieldsCont, result);
+            });
+
+            // Errors
+            if (data.errors && data.errors.length) {
+                data.errors.forEach(err => {
+                    const errEl = document.createElement('div');
+                    errEl.style.cssText = `
+                        background: var(--error-bg); border: 1px solid rgba(239,68,68,0.3);
+                        border-radius: 8px; padding: 12px 14px; margin-top: 8px;
+                        color: var(--error); font-size: 0.85rem;
+                    `;
+                    errEl.textContent = `❌ ${err.filename}: ${err.error}`;
+                    fieldsCont.appendChild(errEl);
+                });
+            }
+
+            // Overall confidence — average across all results
+            const allConfs = data.results.map(r => r.ocr_confidence);
+            const avgConf = allConfs.reduce((a, b) => a + b, 0) / allConfs.length;
+            confBarFill.style.width = avgConf + '%';
+            confBarValue.textContent = avgConf.toFixed(1) + '%';
+
+            // JSON
+            jsonContent.textContent = JSON.stringify(data.results.map(r => r.raw_record), null, 2);
+
+            // Hide debug panel for batch
+            document.getElementById('debugPanel').classList.remove('active');
+
+            resultsPanel.classList.add('active');
+        }
+
+        function toggleJson() {
+            document.getElementById('jsonRaw').classList.toggle('active');
+            const label = document.getElementById('jsonToggle');
+            if (document.getElementById('jsonRaw').classList.contains('active')) {
+                label.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                    Hide raw JSON
+                `;
+            } else {
+                label.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+                    </svg>
+                    Show raw JSON
+                `;
+            }
+        }
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+    </script>
+</body>
+</html>

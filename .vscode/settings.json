@@ -1,0 +1,48 @@
+{
+    "python.defaultInterpreterPath": "C:\\Users\\Beho\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+    "python.terminal.activateEnvironment": true,
+    "python.analysis.extraPaths": [
+        "./",
+        "C:\\Users\\Beho\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages",
+        "C:\\Users\\Beho\\AppData\\Roaming\\Python\\Python314\\site-packages"
+    ],
+    "python.analysis.diagnosticMode": "workspace",
+    "python.analysis.typeCheckingMode": "off",
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingModuleSource": "none",
+        "reportMissingImports": "none",
+        "reportMissingTypeStubs": "none",
+        "reportGeneralTypeIssues": "none",
+        "reportOptionalMemberAccess": "none",
+        "reportIndexIssue": "none"
+    },
+    "editor.formatOnSave": false,
+    "files.encoding": "utf8",
+    "cursorpyright.analysis.diagnosticMode": "workspace",
+    "cursorpyright.analysis.diagnosticSeverityOverrides": {
+        "reportMissingModuleSource": "none",
+        "reportMissingImports": "none",
+        "reportMissingTypeStubs": "none",
+        "reportGeneralTypeIssues": "none",
+        "reportOptionalMemberAccess": "none",
+        "reportIndexIssue": "none"
+    },
+    "cursorpyright.analysis.extraPaths": [
+        "./",
+        "C:\\Users\\Beho\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages",
+        "C:\\Users\\Beho\\AppData\\Roaming\\Python\\Python314\\site-packages"
+    ],
+    "cursorpyright.analysis.typeCheckingMode": "off",
+    "chat.promptFilesRecommendations": {
+        "speckit.constitution": true,
+        "speckit.specify": true,
+        "speckit.plan": true,
+        "speckit.tasks": true,
+        "speckit.implement": true
+    },
+    "chat.tools.terminal.autoApprove": {
+        ".specify/scripts/bash/": true,
+        ".specify/scripts/powershell/": true
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:system"
+}
